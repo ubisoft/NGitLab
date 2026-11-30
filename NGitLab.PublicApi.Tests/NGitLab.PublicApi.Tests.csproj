@@ -17,6 +17,7 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="PublicApiGenerator" />
+    <PackageReference Include="Microsoft.Extensions.DependencyModel" />
     <PackageReference Include="Verify.NUnit" />
     <!-- NUnit 5, NUnit3TestAdapter 6 and Microsoft.NET.Test.Sdk 18 dropped net6.0, so use the last versions that support that target -->
     <PackageReference Include="Microsoft.NET.Test.Sdk" VersionOverride="17.12.0" />
