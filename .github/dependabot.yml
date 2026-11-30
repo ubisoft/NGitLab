@@ -19,29 +19,21 @@ updates:
         patterns:
           - "*"
 
-  # NGitLab.PublicApi.Tests is handled by its own entry below (it pins some packages with VersionOverride)
   - package-ecosystem: "nuget"
-    directories:
-      - "/NGitLab"
-      - "/NGitLab.Mock"
-      - "/NGitLab.Mock.Tests"
-      - "/NGitLab.Tests"
+    directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
       time: "05:00"
       timezone: "America/Montreal"
     ignore:
-      # Don't bump these to 9.x.y, as those versions may not be totally compatible with .NET 6 or 8
+      # Don't bump these to 9.x.y, as those versions may not be totally compatible with .NET 8
       - dependency-name: "Microsoft.AspNetCore.WebUtilities"
         versions: [">= 9.0.0"]
       - dependency-name: "Microsoft.Bcl.AsyncInterfaces"
         versions: [">= 9.0.0"]
       - dependency-name: "System.Text.Json"
         versions: [">= 9.0.0"]
-      # LibGit2Sharp 0.31.0+ no longer targets net6.0
-      - dependency-name: "LibGit2Sharp"
-        versions: [">= 0.31.0"]
       # Higher versions do not seem to provide a definition for 'System.Runtime.CompilerServices.IsExternalInit'
       - dependency-name: "PolySharp"
         versions: [">= 1.16.0"]
@@ -86,21 +78,3 @@ updates:
           - "Microsoft.NET.Test.Sdk"
           - "NSubstitute"
           - "*NUnit*"
-
-  # NGitLab.PublicApi.Tests pins Microsoft.NET.Test.Sdk, NUnit and NUnit3TestAdapter with VersionOverride on purpose.
-  # The project is thus excluded from the entry above and handled here instead, with an allow-list so only packages
-  # used solely by this project are updated. Every other package it references is also referenced by a project covered
-  # by the entry above; those updates change the shared Directory.Packages.props, so they must not be proposed twice.
-  - package-ecosystem: "nuget"
-    directory: "/NGitLab.PublicApi.Tests"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "05:00"
-      timezone: "America/Montreal"
-    allow:
-      - dependency-name: "PublicApiGenerator"
-    rebase-strategy: auto
-    open-pull-requests-limit: 10
-    labels:
-      - "dependencies"

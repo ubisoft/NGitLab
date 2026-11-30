@@ -23,7 +23,7 @@ Run the `NGitLab.PublicApi.Tests` project:
 dotnet test NGitLab.PublicApi.Tests
 ```
 
-`NGitLab.PublicApi.Tests` targets net6.0, net8.0 and net10.0 (the net6.0 and net8.0 test hosts roll forward to the installed .NET 10 runtime, so no extra runtime is needed). The API of `NGitLab` can differ per framework, so run the tests for every
+`NGitLab.PublicApi.Tests` targets net8.0 and net10.0 (the net8.0 test host rolls forward to the installed .NET 10 runtime, so no extra runtime is needed). The API of `NGitLab` can differ per framework, so run the tests for every
 target framework (the default `dotnet test` does this).
 These tests do not need Docker.
 
