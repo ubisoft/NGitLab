@@ -32,6 +32,8 @@ updates:
         versions: [">= 9.0.0"]
       - dependency-name: "Microsoft.Bcl.AsyncInterfaces"
         versions: [">= 9.0.0"]
+      - dependency-name: "Microsoft.Extensions.DependencyModel"
+        versions: [">= 9.0.0"]
       - dependency-name: "System.Text.Json"
         versions: [">= 9.0.0"]
       # Higher versions do not seem to provide a definition for 'System.Runtime.CompilerServices.IsExternalInit'
