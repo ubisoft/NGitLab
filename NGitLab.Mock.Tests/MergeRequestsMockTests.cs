@@ -10,7 +10,7 @@ namespace NGitLab.Mock.Tests;
 public class MergeRequestsMockTests
 {
     [Test]
-    public void Test_merge_request_commits_exclude_commits_of_the_target_branch_when_it_has_moved_on()
+    public void Test_merge_request_commits_exclude_commits_of_the_target_branch_when_it_has_moved_on([Values] bool sourceProjectSameAsTargetProject)
     {
         // Arrange
         using var server = new GitLabConfig()
@@ -25,13 +25,16 @@ public class MergeRequestsMockTests
         project.Permissions.Add(new Permission(maintainer, AccessLevel.Maintainer));
         project.Repository.Commit(maintainer, "initial commit");
 
-        project.Repository.CreateAndCheckoutBranch("feature");
-        project.Repository.Commit(maintainer, "feature commit");
+        var sourceProject = sourceProjectSameAsTargetProject ?
+            project :
+            project.Fork(maintainer.Namespace, maintainer, "TheFork");
+        sourceProject.Repository.CreateAndCheckoutBranch("feature");
+        sourceProject.Repository.Commit(maintainer, "feature commit");
 
         project.Repository.Checkout(project.DefaultBranch);
         project.Repository.Commit(maintainer, "main commit");
 
-        var mr = project.CreateMergeRequest(maintainer, "title", "description", project.DefaultBranch, "feature");
+        var mr = project.CreateMergeRequest(maintainer, "title", "description", project.DefaultBranch, "feature", sourceProject);
 
         // Act
         var commits = server.CreateClient().GetMergeRequest(project.Id).Commits(mr.Iid).All.ToList();

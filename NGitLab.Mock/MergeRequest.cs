@@ -209,11 +209,11 @@ public sealed class MergeRequest : GitLabObject
     {
         get
         {
-            if (SourceProject == Project)
-            {
-                // Like GitLab, only list the commits of the merge request (merge base..source), even if the target branch has moved on.
-                return Project.Repository.GetCommits($"{TargetBranch}..{SourceBranch}");
-            }
+            // Like GitLab, only list the commits of the merge request (merge base..source), even if the target branch has moved on.
+            // For a fork, the source branch is first fetched into the target repository.
+            var sourceBranch = SourceProject == Project ? SourceBranch : ConsolidatedSourceBranch;
+            if (sourceBranch is not null)
+                return Project.Repository.GetCommits($"{TargetBranch}..{sourceBranch}");
 
             var targetBranch = Project.Repository.GetBranch(TargetBranch);
             return SourceProject.Repository.GetBranchCommits(SourceBranch).TakeWhile(commit => commit.Id != targetBranch.Tip.Id);
