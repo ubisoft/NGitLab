@@ -84,6 +84,7 @@
         public NGitLab.IProjectJobTokenScopeClient GetProjectJobTokenScopeClient(NGitLab.Models.ProjectId projectId) { }
         public NGitLab.IProjectLevelApprovalRulesClient GetProjectLevelApprovalRulesClient(NGitLab.Models.ProjectId projectId) { }
         public NGitLab.ISearchClient GetProjectSearchClient(NGitLab.Models.ProjectId projectId) { }
+        public NGitLab.IProjectServiceAccountClient GetProjectServiceAccountClient(NGitLab.Models.ProjectId projectId) { }
         public NGitLab.IProjectVariableClient GetProjectVariableClient(NGitLab.Models.ProjectId projectId) { }
         public NGitLab.IProtectedBranchClient GetProtectedBranchClient(NGitLab.Models.ProjectId projectId) { }
         public NGitLab.IProtectedTagClient GetProtectedTagClient(NGitLab.Models.ProjectId projectId) { }
@@ -242,6 +243,7 @@
         NGitLab.IProjectJobTokenScopeClient GetProjectJobTokenScopeClient(NGitLab.Models.ProjectId projectId);
         NGitLab.IProjectLevelApprovalRulesClient GetProjectLevelApprovalRulesClient(NGitLab.Models.ProjectId projectId);
         NGitLab.ISearchClient GetProjectSearchClient(NGitLab.Models.ProjectId projectId);
+        NGitLab.IProjectServiceAccountClient GetProjectServiceAccountClient(NGitLab.Models.ProjectId projectId);
         NGitLab.IProjectVariableClient GetProjectVariableClient(NGitLab.Models.ProjectId projectId);
         NGitLab.IProtectedBranchClient GetProtectedBranchClient(NGitLab.Models.ProjectId projectId);
         NGitLab.IProtectedTagClient GetProtectedTagClient(NGitLab.Models.ProjectId projectId);
@@ -649,6 +651,13 @@
         System.Collections.Generic.List<NGitLab.Models.ApprovalRule> GetProjectLevelApprovalRules();
         NGitLab.Models.ApprovalRule UpdateProjectLevelApprovalRule(long approvalRuleIdToUpdate, NGitLab.Models.ApprovalRuleUpdate approvalRuleUpdate);
     }
+    public interface IProjectServiceAccountClient
+    {
+        System.Collections.Generic.IEnumerable<NGitLab.Models.ProjectServiceAccount> All { get; }
+        System.Threading.Tasks.Task<NGitLab.Models.ProjectServiceAccount> CreateAsync(NGitLab.Models.ProjectServiceAccountCreate serviceAccount, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<NGitLab.Models.UserToken> CreateTokenAsync(long userId, NGitLab.Models.UserTokenCreate tokenRequest, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task RevokeTokenAsync(long userId, long tokenId, System.Threading.CancellationToken cancellationToken = default);
+    }
     public interface IProjectVariableClient
     {
         System.Collections.Generic.IEnumerable<NGitLab.Models.Variable> All { get; }
@@ -808,6 +817,7 @@
         System.Threading.Tasks.Task<NGitLab.Models.User> GetByUserNameAsync(string username, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<NGitLab.Models.Session> GetCurrentUserAsync(System.Threading.CancellationToken cancellationToken = default);
         NGitLab.GitLabCollectionResponse<NGitLab.Models.LastActivityDate> GetLastActivityDatesAsync(System.DateTimeOffset? from = default);
+        System.Threading.Tasks.Task RevokeCurrentTokenAsync(System.Threading.CancellationToken cancellationToken = default);
         NGitLab.ISshKeyClient SShKeys(long userId);
         System.Collections.Generic.IEnumerable<NGitLab.Models.User> Search(string query);
         NGitLab.Models.User Update(long id, NGitLab.Models.UserUpsert user);
@@ -1560,6 +1570,7 @@ namespace NGitLab.Impl
         public System.Threading.Tasks.Task<NGitLab.Models.User> GetByUserNameAsync(string username, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<NGitLab.Models.Session> GetCurrentUserAsync(System.Threading.CancellationToken cancellationToken = default) { }
         public NGitLab.GitLabCollectionResponse<NGitLab.Models.LastActivityDate> GetLastActivityDatesAsync(System.DateTimeOffset? from = default) { }
+        public System.Threading.Tasks.Task RevokeCurrentTokenAsync(System.Threading.CancellationToken cancellationToken = default) { }
         public NGitLab.ISshKeyClient SShKeys(long userId) { }
         public System.Collections.Generic.IEnumerable<NGitLab.Models.User> Search(string query) { }
         public NGitLab.Models.User Update(long id, NGitLab.Models.UserUpsert user) { }
@@ -4817,6 +4828,32 @@ namespace NGitLab.Models
         Owned = 1,
         All = 2,
     }
+    public class ProjectServiceAccount
+    {
+        public ProjectServiceAccount() { }
+        [System.Text.Json.Serialization.JsonPropertyName("email")]
+        public string Email { get; set; }
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public long Id { get; set; }
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string Name { get; set; }
+        [System.Text.Json.Serialization.JsonPropertyName("public_email")]
+        public string PublicEmail { get; set; }
+        [System.Text.Json.Serialization.JsonPropertyName("unconfirmed_email")]
+        public string UnconfirmedEmail { get; set; }
+        [System.Text.Json.Serialization.JsonPropertyName("username")]
+        public string Username { get; set; }
+    }
+    public class ProjectServiceAccountCreate
+    {
+        public ProjectServiceAccountCreate() { }
+        [System.Text.Json.Serialization.JsonPropertyName("email")]
+        public string Email { get; set; }
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string Name { get; set; }
+        [System.Text.Json.Serialization.JsonPropertyName("username")]
+        public string Username { get; set; }
+    }
     public class ProjectStatistics
     {
         public ProjectStatistics() { }
@@ -5970,6 +6007,8 @@ namespace NGitLab.Models
         [System.ComponentModel.DataAnnotations.Required]
         [System.Text.Json.Serialization.JsonPropertyName("email")]
         public string Email { get; set; }
+        [System.Text.Json.Serialization.JsonPropertyName("external")]
+        public bool? External { get; set; }
         [System.Text.Json.Serialization.JsonPropertyName("extern_uid")]
         public string ExternalUid { get; set; }
         [System.Text.Json.Serialization.JsonPropertyName("admin")]

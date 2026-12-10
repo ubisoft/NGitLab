@@ -109,4 +109,6 @@ internal sealed class GitLabClient(ClientContext context) : ClientBase(context),
     public IProjectJobTokenScopeClient GetProjectJobTokenScopeClient(ProjectId projectId) => new ProjectJobTokenScopeClient(Context, projectId);
 
     public IContainerRegistryClient GetContainerRegistry(ProjectId projectId) => new ContainerRegistryClient(Context, projectId);
+
+    public IProjectServiceAccountClient GetProjectServiceAccountClient(ProjectId projectId) => new ProjectServiceAccountClient(Context, projectId);
 }

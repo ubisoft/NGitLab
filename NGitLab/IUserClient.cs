@@ -38,6 +38,15 @@ public interface IUserClient
     /// <inheritdoc cref="CreateTokenAsync(UserTokenCreate, CancellationToken)"/>>
     UserToken CreateToken(UserTokenCreate tokenRequest);
 
+    /// <summary>
+    /// Revokes the personal access token used by this client.
+    /// The client cannot authenticate with it afterwards.
+    /// <para/>
+    /// See https://docs.gitlab.com/api/personal_access_tokens/#self-revoke
+    /// </summary>
+    /// <param name="cancellationToken">Optional cancellation token.</param>
+    Task RevokeCurrentTokenAsync(CancellationToken cancellationToken = default);
+
     void Delete(long id);
 
     void Activate(long id);

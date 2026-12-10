@@ -54,6 +54,24 @@ public class UsersTests
 
     [Test]
     [NGitLabRetry]
+    public async Task UpdateExternal()
+    {
+        using var context = await GitLabTestContext.CreateAsync();
+        var users = context.AdminClient.Users;
+        var addedUser = CreateNewUser(context);
+        Assert.That(addedUser.External, Is.False);
+
+        var externalUser = users.Update(addedUser.Id, new UserUpsert { External = true });
+        Assert.That(externalUser.External, Is.True);
+
+        var internalUser = users.Update(addedUser.Id, new UserUpsert { External = false });
+        Assert.That(internalUser.External, Is.False);
+
+        users.Delete(addedUser.Id);
+    }
+
+    [Test]
+    [NGitLabRetry]
     public async Task CreateAsync()
     {
         using var context = await GitLabTestContext.CreateAsync();
