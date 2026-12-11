@@ -22,14 +22,6 @@ public partial class HttpRequestor : IHttpRequestor
     private readonly string _apiToken;
     private readonly string _hostUrl;
 
-    static HttpRequestor()
-    {
-        // By default only Sssl and Tls 1.0 is enabled with .NET 4.5
-        // We add Tls 1.2 and Tls 1.2 without affecting the other values in case new protocols are added in the future
-        // (see https://stackoverflow.com/questions/28286086/default-securityprotocol-in-net-4-5)
-        ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls11 | SecurityProtocolType.Tls12;
-    }
-
     public HttpRequestor(string hostUrl, string apiToken, MethodType methodType)
         : this(hostUrl, apiToken, methodType, RequestOptions.Default)
     {
@@ -144,8 +136,8 @@ public partial class HttpRequestor : IHttpRequestor
         using var response = request.GetResponse(_options);
         if (parser != null)
         {
-            using var stream = response.GetResponseStream();
-            parser(stream, new WebHeadersDictionaryAdaptor(response.Headers));
+            using var stream = response.GetContentStream();
+            parser(stream, response.Headers);
         }
     }
 
@@ -159,8 +151,8 @@ public partial class HttpRequestor : IHttpRequestor
         using var response = await request.GetResponseAsync(_options, cancellationToken).ConfigureAwait(false);
         if (parser != null)
         {
-            using var stream = response.GetResponseStream();
-            await parser(stream, new WebHeadersDictionaryAdaptor(response.Headers)).ConfigureAwait(false);
+            using var stream = response.GetContentStream();
+            await parser(stream, response.Headers).ConfigureAwait(false);
         }
     }
 
@@ -214,8 +206,7 @@ public partial class HttpRequestor : IHttpRequestor
                 {
                     nextUrlToLoad = GetNextPageUrl(response);
 
-                    using var stream = response.GetResponseStream();
-                    responseText = await ReadTextAsync(stream).ConfigureAwait(false);
+                    responseText = await response.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
                 }
 
                 var deserialized = Serializer.Deserialize<T[]>(responseText);
@@ -235,8 +226,7 @@ public partial class HttpRequestor : IHttpRequestor
                 {
                     nextUrlToLoad = GetNextPageUrl(response);
 
-                    using var stream = response.GetResponseStream();
-                    responseText = ReadText(stream);
+                    responseText = response.ReadAsString();
                 }
 
                 var deserialized = Serializer.Deserialize<T[]>(responseText);
@@ -245,10 +235,13 @@ public partial class HttpRequestor : IHttpRequestor
             }
         }
 
-        private static Uri GetNextPageUrl(WebResponse response)
+        private static string GetHeader(GitLabHttpResponse response, string name)
+            => response.Headers.TryGetValue(name, out var values) ? string.Join(", ", values) : null;
+
+        private static Uri GetNextPageUrl(GitLabHttpResponse response)
         {
             // <http://localhost:1080/api/v3/projects?page=2&per_page=0>; rel="next", <http://localhost:1080/api/v3/projects?page=1&per_page=0>; rel="first", <http://localhost:1080/api/v3/projects?page=2&per_page=0>; rel="last"
-            var link = response.Headers["Link"] ?? response.Headers["Links"];
+            var link = GetHeader(response, "Link") ?? GetHeader(response, "Links");
 
             string[] nextLink = null;
             if (!string.IsNullOrEmpty(link))
