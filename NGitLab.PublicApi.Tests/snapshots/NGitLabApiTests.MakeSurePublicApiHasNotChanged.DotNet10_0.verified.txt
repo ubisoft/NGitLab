@@ -608,6 +608,7 @@
         System.Collections.Generic.IEnumerable<NGitLab.Models.Project> Get(NGitLab.Models.ProjectQuery query);
         NGitLab.GitLabCollectionResponse<NGitLab.Models.Project> GetAsync(NGitLab.Models.ProjectQuery query);
         System.Threading.Tasks.Task<NGitLab.Models.Project> GetAsync(NGitLab.Models.ProjectId projectId, NGitLab.Models.SingleProjectQuery query = null, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task GetAvatarAsync(NGitLab.Models.ProjectId projectId, System.Func<System.IO.Stream, System.Threading.Tasks.Task> parser, System.Threading.CancellationToken cancellationToken = default);
         NGitLab.Models.Project GetById(long id, NGitLab.Models.SingleProjectQuery query);
         System.Threading.Tasks.Task<NGitLab.Models.Project> GetByIdAsync(long id, NGitLab.Models.SingleProjectQuery query, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<NGitLab.Models.Project> GetByNamespacedPathAsync(string path, NGitLab.Models.SingleProjectQuery query = null, System.Threading.CancellationToken cancellationToken = default);
@@ -1399,6 +1400,7 @@ namespace NGitLab.Impl
         public System.Collections.Generic.IEnumerable<NGitLab.Models.Project> Get(NGitLab.Models.ProjectQuery query) { }
         public NGitLab.GitLabCollectionResponse<NGitLab.Models.Project> GetAsync(NGitLab.Models.ProjectQuery query) { }
         public System.Threading.Tasks.Task<NGitLab.Models.Project> GetAsync(NGitLab.Models.ProjectId projectId, NGitLab.Models.SingleProjectQuery query = null, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task GetAvatarAsync(NGitLab.Models.ProjectId projectId, System.Func<System.IO.Stream, System.Threading.Tasks.Task> parser, System.Threading.CancellationToken cancellationToken = default) { }
         public NGitLab.Models.Project GetById(long id, NGitLab.Models.SingleProjectQuery query) { }
         public System.Threading.Tasks.Task<NGitLab.Models.Project> GetByIdAsync(long id, NGitLab.Models.SingleProjectQuery query, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<NGitLab.Models.Project> GetByNamespacedPathAsync(string path, NGitLab.Models.SingleProjectQuery query = null, System.Threading.CancellationToken cancellationToken = default) { }
