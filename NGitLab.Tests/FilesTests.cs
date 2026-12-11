@@ -153,7 +153,7 @@ public class FilesTests
         {
             Branch = project.DefaultBranch,
             CommitMessage = "Add SonarQube badges to README.md",
-            RawContent = $"{content1}{Environment.NewLine}",
+            RawContent = $"{content1}\n",
             Encoding = "base64",
             Path = fileName,
         };
@@ -180,7 +180,7 @@ public class FilesTests
         {
             Branch = project.DefaultBranch,
             CommitMessage = "SecondCommit",
-            RawContent = $"{content1}{Environment.NewLine}{content2}",
+            RawContent = $"{content1}\n{content2}",
             Encoding = "base64",
             Path = fileName,
         };
