@@ -59,6 +59,7 @@ internal sealed class UserClient : ClientBase, IUserClient
                 Email = user.Email,
                 State = UserState.active,
                 IsAdmin = user.IsAdmin ?? false,
+                IsExternal = user.External ?? false,
             };
 
             Server.Users.Add(u);
@@ -81,6 +82,19 @@ internal sealed class UserClient : ClientBase, IUserClient
     {
         await Task.Yield();
         return CreateToken(tokenRequest);
+    }
+
+    public async Task RevokeCurrentTokenAsync(CancellationToken cancellationToken = default)
+    {
+        await Task.Yield();
+
+        using (Context.BeginOperationScope())
+        {
+            if (Context.Token is null)
+                throw new NotSupportedException("The client is not authenticated with a personal access token. Create it with GitLabServer.CreateClientFromToken.");
+
+            Context.Token.Revoked = true;
+        }
     }
 
     public void Delete(long id)
@@ -166,10 +180,14 @@ internal sealed class UserClient : ClientBase, IUserClient
             var user = Server.Users.GetById(id);
             if (user != null)
             {
+                if (userUpsert.External.HasValue && Context.User?.IsAdmin != true)
+                    throw GitLabException.Forbidden("Only administrators can change the external flag of a user");
+
                 // user.UserName = userUpsert.Username ?? user.UserName; // TODO
                 user.Name = userUpsert.Name ?? user.Name;
                 user.Email = userUpsert.Email ?? user.Email;
                 user.IsAdmin = userUpsert.IsAdmin ?? user.IsAdmin;
+                user.IsExternal = userUpsert.External ?? user.IsExternal;
 
                 return user.ToClientUser();
             }
