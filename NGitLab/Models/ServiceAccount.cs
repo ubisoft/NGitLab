@@ -3,9 +3,9 @@ using System.Text.Json.Serialization;
 namespace NGitLab.Models;
 
 /// <summary>
-/// A service account owned by a project.
+/// A service account owned by a project or a group.
 /// </summary>
-public class ProjectServiceAccount
+public class ServiceAccount
 {
     [JsonPropertyName("id")]
     public long Id { get; set; }

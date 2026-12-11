@@ -13,7 +13,7 @@ internal sealed class ProjectServiceAccountClient(ClientContext context, Project
     private const string DefaultName = "Service account user";
     private const string DefaultEmailHost = "gitlab.example.com";
 
-    public IEnumerable<ProjectServiceAccount> All
+    public IEnumerable<ServiceAccount> All
     {
         get
         {
@@ -30,7 +30,7 @@ internal sealed class ProjectServiceAccountClient(ClientContext context, Project
         }
     }
 
-    public async Task<ProjectServiceAccount> CreateAsync(ProjectServiceAccountCreate serviceAccount, CancellationToken cancellationToken = default)
+    public async Task<ServiceAccount> CreateAsync(ServiceAccountCreate serviceAccount, CancellationToken cancellationToken = default)
     {
         await Task.Yield();
         if (serviceAccount is null)
@@ -110,7 +110,7 @@ internal sealed class ProjectServiceAccountClient(ClientContext context, Project
         return user;
     }
 
-    private static ProjectServiceAccount ToServiceAccount(User user) => new()
+    private static ServiceAccount ToServiceAccount(User user) => new()
     {
         Id = user.Id,
         Username = user.UserName,

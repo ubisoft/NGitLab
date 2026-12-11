@@ -26,7 +26,7 @@ public class ProjectServiceAccountClientTests
         var serviceAccounts = context.Client.GetProjectServiceAccountClient(project.Id);
         var username = "svc_ngitlab_" + context.GetUniqueRandomString();
 
-        var account = await serviceAccounts.CreateAsync(new ProjectServiceAccountCreate
+        var account = await serviceAccounts.CreateAsync(new ServiceAccountCreate
         {
             Name = "NGitLab test account",
             Username = username,
@@ -66,7 +66,7 @@ public class ProjectServiceAccountClientTests
 
         var project = context.CreateProject();
         var serviceAccounts = context.Client.GetProjectServiceAccountClient(project.Id);
-        var account = await serviceAccounts.CreateAsync(new ProjectServiceAccountCreate { Username = "svc_ngitlab_" + context.GetUniqueRandomString() });
+        var account = await serviceAccounts.CreateAsync(new ServiceAccountCreate { Username = "svc_ngitlab_" + context.GetUniqueRandomString() });
         var token = await serviceAccounts.CreateTokenAsync(account.Id, new UserTokenCreate
         {
             Name = "ngitlab-test",

@@ -653,8 +653,8 @@
     }
     public interface IProjectServiceAccountClient
     {
-        System.Collections.Generic.IEnumerable<NGitLab.Models.ProjectServiceAccount> All { get; }
-        System.Threading.Tasks.Task<NGitLab.Models.ProjectServiceAccount> CreateAsync(NGitLab.Models.ProjectServiceAccountCreate serviceAccount, System.Threading.CancellationToken cancellationToken = default);
+        System.Collections.Generic.IEnumerable<NGitLab.Models.ServiceAccount> All { get; }
+        System.Threading.Tasks.Task<NGitLab.Models.ServiceAccount> CreateAsync(NGitLab.Models.ServiceAccountCreate serviceAccount, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<NGitLab.Models.UserToken> CreateTokenAsync(long userId, NGitLab.Models.UserTokenCreate tokenRequest, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task RevokeTokenAsync(long userId, long tokenId, System.Threading.CancellationToken cancellationToken = default);
     }
@@ -4828,32 +4828,6 @@ namespace NGitLab.Models
         Owned = 1,
         All = 2,
     }
-    public class ProjectServiceAccount
-    {
-        public ProjectServiceAccount() { }
-        [System.Text.Json.Serialization.JsonPropertyName("email")]
-        public string Email { get; set; }
-        [System.Text.Json.Serialization.JsonPropertyName("id")]
-        public long Id { get; set; }
-        [System.Text.Json.Serialization.JsonPropertyName("name")]
-        public string Name { get; set; }
-        [System.Text.Json.Serialization.JsonPropertyName("public_email")]
-        public string PublicEmail { get; set; }
-        [System.Text.Json.Serialization.JsonPropertyName("unconfirmed_email")]
-        public string UnconfirmedEmail { get; set; }
-        [System.Text.Json.Serialization.JsonPropertyName("username")]
-        public string Username { get; set; }
-    }
-    public class ProjectServiceAccountCreate
-    {
-        public ProjectServiceAccountCreate() { }
-        [System.Text.Json.Serialization.JsonPropertyName("email")]
-        public string Email { get; set; }
-        [System.Text.Json.Serialization.JsonPropertyName("name")]
-        public string Name { get; set; }
-        [System.Text.Json.Serialization.JsonPropertyName("username")]
-        public string Username { get; set; }
-    }
     public class ProjectStatistics
     {
         public ProjectStatistics() { }
@@ -5418,6 +5392,32 @@ namespace NGitLab.Models
         public string Ref { get; set; }
         [System.Text.Json.Serialization.JsonPropertyName("startline")]
         public int StartLine { get; set; }
+    }
+    public class ServiceAccount
+    {
+        public ServiceAccount() { }
+        [System.Text.Json.Serialization.JsonPropertyName("email")]
+        public string Email { get; set; }
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public long Id { get; set; }
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string Name { get; set; }
+        [System.Text.Json.Serialization.JsonPropertyName("public_email")]
+        public string PublicEmail { get; set; }
+        [System.Text.Json.Serialization.JsonPropertyName("unconfirmed_email")]
+        public string UnconfirmedEmail { get; set; }
+        [System.Text.Json.Serialization.JsonPropertyName("username")]
+        public string Username { get; set; }
+    }
+    public class ServiceAccountCreate
+    {
+        public ServiceAccountCreate() { }
+        [System.Text.Json.Serialization.JsonPropertyName("email")]
+        public string Email { get; set; }
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string Name { get; set; }
+        [System.Text.Json.Serialization.JsonPropertyName("username")]
+        public string Username { get; set; }
     }
     public class Session : NGitLab.Models.User
     {

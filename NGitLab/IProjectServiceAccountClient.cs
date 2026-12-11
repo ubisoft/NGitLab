@@ -17,13 +17,13 @@ public interface IProjectServiceAccountClient
     /// <summary>
     /// Lists the service accounts of the project.
     /// </summary>
-    IEnumerable<ProjectServiceAccount> All { get; }
+    IEnumerable<ServiceAccount> All { get; }
 
     /// <summary>
     /// Creates a service account in the project.
     /// GitLab answers 400 Bad Request when the user is not allowed to create one.
     /// </summary>
-    Task<ProjectServiceAccount> CreateAsync(ProjectServiceAccountCreate serviceAccount, CancellationToken cancellationToken = default);
+    Task<ServiceAccount> CreateAsync(ServiceAccountCreate serviceAccount, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Creates a personal access token for a service account of the project.

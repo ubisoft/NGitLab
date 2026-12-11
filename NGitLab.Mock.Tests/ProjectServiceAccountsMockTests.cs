@@ -18,7 +18,7 @@ public class ProjectServiceAccountsMockTests
         var project = server.AllProjects.Single();
         var client = server.CreateClient("member");
 
-        var account = await client.GetProjectServiceAccountClient(project.Id).CreateAsync(new ProjectServiceAccountCreate
+        var account = await client.GetProjectServiceAccountClient(project.Id).CreateAsync(new ServiceAccountCreate
         {
             Name = "Bot account",
             Username = "svc_bot",
@@ -41,7 +41,7 @@ public class ProjectServiceAccountsMockTests
         var project = server.AllProjects.Single();
         var client = server.CreateClient("member");
 
-        var account = await client.GetProjectServiceAccountClient(project.Id).CreateAsync(new ProjectServiceAccountCreate());
+        var account = await client.GetProjectServiceAccountClient(project.Id).CreateAsync(new ServiceAccountCreate());
 
         Assert.That(account.Username, Does.Match($"^service_account_project_{project.Id}_[0-9a-f]{{32}}$"));
         Assert.That(account.Email, Is.EqualTo($"{account.Username}@noreply.gitlab.example.com"));
@@ -55,7 +55,7 @@ public class ProjectServiceAccountsMockTests
         var project = server.AllProjects.Single();
         var client = server.CreateClient("admin");
 
-        var account = await client.GetProjectServiceAccountClient(project.Id).CreateAsync(new ProjectServiceAccountCreate { Username = "svc_bot" });
+        var account = await client.GetProjectServiceAccountClient(project.Id).CreateAsync(new ServiceAccountCreate { Username = "svc_bot" });
 
         Assert.That(account.Id, Is.Not.Zero);
     }
@@ -68,7 +68,7 @@ public class ProjectServiceAccountsMockTests
         var project = server.AllProjects.Single();
         var client = server.CreateClient("member");
 
-        var exception = await Assert.ThrowsAsync<GitLabException>(() => client.GetProjectServiceAccountClient(project.Id).CreateAsync(new ProjectServiceAccountCreate { Username = "svc_bot" }));
+        var exception = await Assert.ThrowsAsync<GitLabException>(() => client.GetProjectServiceAccountClient(project.Id).CreateAsync(new ServiceAccountCreate { Username = "svc_bot" }));
 
         Assert.That(exception.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
         Assert.That(exception.Message, Is.EqualTo("User does not have permission to create a service account in this project"));
@@ -86,7 +86,7 @@ public class ProjectServiceAccountsMockTests
         var token = accountUser.PersonalAccessTokens.Add("token", ["api"]);
         var accountClient = server.CreateClientFromToken(token.Token);
 
-        var exception = await Assert.ThrowsAsync<GitLabException>(() => accountClient.GetProjectServiceAccountClient(project.Id).CreateAsync(new ProjectServiceAccountCreate { Username = "svc_other" }));
+        var exception = await Assert.ThrowsAsync<GitLabException>(() => accountClient.GetProjectServiceAccountClient(project.Id).CreateAsync(new ServiceAccountCreate { Username = "svc_other" }));
 
         Assert.That(exception.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
         Assert.That(exception.Message, Is.EqualTo("User does not have permission to create a service account in this project"));
@@ -99,9 +99,9 @@ public class ProjectServiceAccountsMockTests
         using var server = CreateServer(AccessLevel.Owner);
         var project = server.AllProjects.Single();
         var serviceAccounts = server.CreateClient("member").GetProjectServiceAccountClient(project.Id);
-        await serviceAccounts.CreateAsync(new ProjectServiceAccountCreate { Username = "svc_bot" });
+        await serviceAccounts.CreateAsync(new ServiceAccountCreate { Username = "svc_bot" });
 
-        var exception = await Assert.ThrowsAsync<GitLabException>(() => serviceAccounts.CreateAsync(new ProjectServiceAccountCreate { Username = "svc_bot" }));
+        var exception = await Assert.ThrowsAsync<GitLabException>(() => serviceAccounts.CreateAsync(new ServiceAccountCreate { Username = "svc_bot" }));
 
         Assert.That(exception.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
     }
@@ -273,8 +273,8 @@ public class ProjectServiceAccountsMockTests
             .BuildServer();
     }
 
-    private static Task<ProjectServiceAccount> CreateAccountAsAdminAsync(GitLabServer server, Project project)
+    private static Task<ServiceAccount> CreateAccountAsAdminAsync(GitLabServer server, Project project)
     {
-        return server.CreateClient("admin").GetProjectServiceAccountClient(project.Id).CreateAsync(new ProjectServiceAccountCreate { Username = "svc_bot" });
+        return server.CreateClient("admin").GetProjectServiceAccountClient(project.Id).CreateAsync(new ServiceAccountCreate { Username = "svc_bot" });
     }
 }
