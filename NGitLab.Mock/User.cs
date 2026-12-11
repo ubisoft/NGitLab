@@ -12,6 +12,7 @@ public sealed class User : GitLabObject
         Name = userName;
         Email = userName + "@example.com";
         State = UserState.active;
+        PersonalAccessTokens = new PersonalAccessTokenCollection(this);
     }
 
     public long Id { get; set; }
@@ -23,6 +24,15 @@ public sealed class User : GitLabObject
     public string Email { get; set; }
 
     public bool IsAdmin { get; set; }
+
+    public bool IsExternal { get; set; }
+
+    /// <summary>
+    /// Id of the project that owns this service account, null when the user is not a project service account.
+    /// </summary>
+    public long? ServiceAccountProjectId { get; set; }
+
+    public PersonalAccessTokenCollection PersonalAccessTokens { get; }
 
     public string AvatarUrl { get; set; }
 
@@ -79,6 +89,7 @@ public sealed class User : GitLabObject
         instance.CreatedAt = CreatedAt;
         instance.Identities = Identities;
         instance.Bot = Bot;
+        instance.External = IsExternal;
 
         if (IsAdmin)
         {

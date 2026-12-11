@@ -231,4 +231,7 @@ public class GitLabClient : IGitLabClient
 
     public IContainerRegistryClient GetContainerRegistry(ProjectId projectId)
         => new ContainerRegistryClient(_api, projectId);
+
+    public IProjectServiceAccountClient GetProjectServiceAccountClient(ProjectId projectId)
+        => new ProjectServiceAccountClient(_api, projectId);
 }

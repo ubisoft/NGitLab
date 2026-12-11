@@ -176,7 +176,9 @@
         public NGitLab.Models.GitLabVersion Version { get; set; }
         public event System.EventHandler ClientOperation;
         public NGitLab.IGitLabClient CreateClient(NGitLab.Mock.User user) { }
+        public NGitLab.IGitLabClient CreateClientFromToken(string accessToken) { }
         public void Dispose() { }
+        public NGitLab.Mock.PersonalAccessToken FindPersonalAccessToken(string accessToken) { }
     }
     public sealed class Group : NGitLab.Mock.GitLabObject
     {
@@ -522,6 +524,27 @@
     public sealed class PermissionCollection : NGitLab.Mock.Collection<NGitLab.Mock.Permission>
     {
         public PermissionCollection(NGitLab.Mock.GitLabObject container) { }
+    }
+    public sealed class PersonalAccessToken : NGitLab.Mock.GitLabObject
+    {
+        public PersonalAccessToken() { }
+        public bool Active { get; }
+        public System.DateTime CreatedAt { get; set; }
+        public System.DateTime? ExpiresAt { get; set; }
+        public long Id { get; set; }
+        public string Name { get; set; }
+        public bool Revoked { get; set; }
+        public string[] Scopes { get; set; }
+        public string Token { get; set; }
+        public NGitLab.Mock.User User { get; }
+        public NGitLab.Models.UserToken ToUserToken(bool includeToken) { }
+    }
+    public sealed class PersonalAccessTokenCollection : NGitLab.Mock.Collection<NGitLab.Mock.PersonalAccessToken>
+    {
+        public PersonalAccessTokenCollection(NGitLab.Mock.User user) { }
+        public override void Add(NGitLab.Mock.PersonalAccessToken item) { }
+        public NGitLab.Mock.PersonalAccessToken Add(string name, string[] scopes = null, System.DateTime? expiresAt = default) { }
+        public NGitLab.Mock.PersonalAccessToken GetById(long id) { }
     }
     public sealed class Pipeline : NGitLab.Mock.GitLabObject
     {
@@ -946,8 +969,11 @@
         public long Id { get; set; }
         public NGitLab.Models.Identity[] Identities { get; set; }
         public bool IsAdmin { get; set; }
+        public bool IsExternal { get; set; }
         public string Name { get; set; }
         public NGitLab.Mock.Group Namespace { get; }
+        public NGitLab.Mock.PersonalAccessTokenCollection PersonalAccessTokens { get; }
+        public long? ServiceAccountProjectId { get; set; }
         public NGitLab.Mock.UserState State { get; set; }
         public string UserName { get; }
         public string WebUrl { get; }

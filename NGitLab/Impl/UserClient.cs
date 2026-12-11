@@ -83,6 +83,9 @@ public class UserClient : IUserClient
     public Task<UserToken> CreateTokenAsync(UserTokenCreate tokenRequest, CancellationToken cancellationToken = default) =>
         _api.Post().With(tokenRequest).ToAsync<UserToken>($"{User.Url}/{tokenRequest.UserId.ToStringInvariant()}/impersonation_tokens", cancellationToken);
 
+    public Task RevokeCurrentTokenAsync(CancellationToken cancellationToken = default) =>
+        _api.Delete().ExecuteAsync("/personal_access_tokens/self", cancellationToken);
+
     public User Update(long id, UserUpsert user) => _api.Put().With(user).To<User>(User.Url + "/" + id.ToStringInvariant());
 
     public Session Current => _api.Get().To<Session>("/user");

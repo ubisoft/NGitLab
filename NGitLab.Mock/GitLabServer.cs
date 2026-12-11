@@ -30,6 +30,7 @@ public sealed class GitLabServer : GitLabObject, IDisposable
     private long _lastResourceStateEventId = 10000;
     private long _lastTokenId = 10000;
     private long _lastRegistrationTokenId = 10000;
+    private long _lastPersonalAccessTokenId = 10000;
 
     public event EventHandler ClientOperation;
 
@@ -76,6 +77,34 @@ public sealed class GitLabServer : GitLabObject, IDisposable
         }
 
         return new Clients.GitLabClient(new Clients.ClientContext(this, user));
+    }
+
+    /// <summary>
+    /// Creates a client authenticated with a personal access token of a user of this server
+    /// (see <see cref="User.PersonalAccessTokens"/>).
+    /// Every operation of the client fails with 401 Unauthorized once the token is revoked.
+    /// </summary>
+    /// <exception cref="GitLabException">401 Unauthorized when the token is unknown or revoked.</exception>
+    public IGitLabClient CreateClientFromToken(string accessToken)
+    {
+        var token = FindPersonalAccessToken(accessToken);
+        if (token is null || token.Revoked)
+            throw Clients.ClientContext.InvalidToken();
+
+        return new Clients.GitLabClient(new Clients.ClientContext(this, token.User, token));
+    }
+
+    /// <summary>
+    /// Finds a personal access token of a user of this server by its value, revoked or not.
+    /// </summary>
+    public PersonalAccessToken FindPersonalAccessToken(string accessToken)
+    {
+        if (string.IsNullOrEmpty(accessToken))
+            return null;
+
+        return Users
+            .SelectMany(user => user.PersonalAccessTokens)
+            .FirstOrDefault(token => string.Equals(token.Token, accessToken, StringComparison.Ordinal));
     }
 
     public IEnumerable<Group> AllGroups
@@ -138,6 +167,8 @@ public sealed class GitLabServer : GitLabObject, IDisposable
     internal string GetNewRunnerToken() => MakeToken(Convert.ToString(Interlocked.Increment(ref _lastTokenId)));
 
     internal string GetNewRegistrationToken() => MakeRegistrationToken(Convert.ToString(Interlocked.Increment(ref _lastRegistrationTokenId)));
+
+    internal long GetNewPersonalAccessTokenId() => Interlocked.Increment(ref _lastPersonalAccessTokenId);
 
     internal string MakeUrl(string relativeUrl)
     {

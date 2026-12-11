@@ -59,4 +59,10 @@ public class UserUpsert
 
     [JsonPropertyName("private_profile")]
     public bool? IsPrivateProfile { get; set; }
+
+    /// <summary>
+    /// Flags the user as external. Requires an administrator.
+    /// </summary>
+    [JsonPropertyName("external")]
+    public bool? External { get; set; }
 }

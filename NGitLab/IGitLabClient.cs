@@ -110,4 +110,6 @@ public interface IGitLabClient
     IProjectJobTokenScopeClient GetProjectJobTokenScopeClient(ProjectId projectId);
 
     IContainerRegistryClient GetContainerRegistry(ProjectId projectId);
+
+    IProjectServiceAccountClient GetProjectServiceAccountClient(ProjectId projectId);
 }
