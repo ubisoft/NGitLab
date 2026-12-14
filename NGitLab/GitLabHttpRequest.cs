@@ -27,6 +27,7 @@ public sealed class GitLabHttpRequest
 
     /// <summary>
     /// The request headers, looked up case-insensitively. The content headers (such as Content-Type) are exposed separately.
+    /// This includes the <c>Authorization</c> header holding the access token: mask it before logging.
     /// </summary>
     public IReadOnlyDictionary<string, IEnumerable<string>> Headers => _headers;
 

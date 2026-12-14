@@ -111,6 +111,8 @@
         public System.Collections.Generic.IDictionary<string, object> ErrorObject { get; set; }
         public NGitLab.Impl.MethodType? MethodType { get; set; }
         public System.Uri OriginalCall { get; set; }
+        public System.Collections.Generic.IReadOnlyDictionary<string, System.Collections.Generic.IEnumerable<string>> ResponseHeaders { get; set; }
+        public System.TimeSpan? RetryAfter { get; set; }
         public System.Net.HttpStatusCode StatusCode { get; set; }
     }
     public sealed class GitLabHttpRequest

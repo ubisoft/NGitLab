@@ -204,6 +204,8 @@ public partial class HttpRequestor
                 StatusCode = response.StatusCode,
                 ErrorMessage = errorMessage,
                 MethodType = Method,
+                ResponseHeaders = response.Headers,
+                RetryAfter = RateLimitHeaders.GetRetryAfter(response.Headers, DateTimeOffset.UtcNow),
             };
         }
 

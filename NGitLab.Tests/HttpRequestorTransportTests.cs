@@ -172,6 +172,65 @@ public class HttpRequestorTransportTests
     }
 
     [Test]
+    public void Test_rate_limit_response_exposes_headers_and_retry_after()
+    {
+        using var server = new FakeServer(ctx =>
+        {
+            ctx.Response.AddHeader("Retry-After", "3");
+            ctx.Response.AddHeader("RateLimit-Remaining", "0");
+            return ctx.RespondJsonAsync("{\"message\":\"Retry later\"}", (HttpStatusCode)429);
+        });
+
+        var ex = Assert.Throws<GitLabException>(() => server.CreateRequestor(MethodType.Get).Execute("things"));
+
+        Assert.That(ex.StatusCode, Is.EqualTo((HttpStatusCode)429));
+        Assert.That(ex.RetryAfter, Is.EqualTo(TimeSpan.FromSeconds(3)));
+        Assert.That(ex.ResponseHeaders["retry-after"].Single(), Is.EqualTo("3"));
+        Assert.That(ex.ResponseHeaders["RateLimit-Remaining"].Single(), Is.EqualTo("0"));
+    }
+
+    [Test]
+    public async Task Test_rate_limit_retry_after_is_available_asynchronously_from_an_http_date()
+    {
+        var date = DateTimeOffset.UtcNow.AddSeconds(30).ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+        using var server = new FakeServer(ctx =>
+        {
+            ctx.Response.AddHeader("Retry-After", date);
+            return ctx.RespondJsonAsync("{}", (HttpStatusCode)429);
+        });
+
+        var ex = await Assert.ThrowsAsync<GitLabException>(() => server.CreateRequestor(MethodType.Get).ExecuteAsync("things", CancellationToken.None)).ConfigureAwait(false);
+
+        Assert.That(ex.RetryAfter, Is.GreaterThan(TimeSpan.FromSeconds(20)).And.LessThanOrEqualTo(TimeSpan.FromSeconds(30)));
+    }
+
+    [Test]
+    public void Test_rate_limit_reset_header_is_used_when_there_is_no_retry_after()
+    {
+        var reset = DateTimeOffset.UtcNow.AddSeconds(45).ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture);
+        using var server = new FakeServer(ctx =>
+        {
+            ctx.Response.AddHeader("RateLimit-Reset", reset);
+            return ctx.RespondJsonAsync("{}", (HttpStatusCode)429);
+        });
+
+        var ex = Assert.Throws<GitLabException>(() => server.CreateRequestor(MethodType.Get).Execute("things"));
+
+        Assert.That(ex.RetryAfter, Is.GreaterThan(TimeSpan.FromSeconds(35)).And.LessThanOrEqualTo(TimeSpan.FromSeconds(45)));
+    }
+
+    [Test]
+    public void Test_retry_after_is_null_when_the_server_does_not_ask_for_a_delay()
+    {
+        using var server = new FakeServer(ctx => ctx.RespondJsonAsync("{}", HttpStatusCode.NotFound));
+
+        var ex = Assert.Throws<GitLabException>(() => server.CreateRequestor(MethodType.Get).Execute("things"));
+
+        Assert.That(ex.RetryAfter, Is.Null);
+        Assert.That(ex.ResponseHeaders, Is.Not.Null);
+    }
+
+    [Test]
     public void Test_server_errors_are_retried_for_get_requests()
     {
         var count = 0;

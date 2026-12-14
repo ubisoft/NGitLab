@@ -23,3 +23,40 @@ No `HttpClient` types are exposed: the hooks use NGitLab's own `GitLabHttpReques
 | Client-side timeout (`HttpClientTimeout`) | `WebException` with `Status == Timeout` | `TimeoutException` (the timeout covers the wait for the response headers) |
 | Connection failure (DNS, refused, TLS...) | `WebException` | `HttpRequestException` |
 | Caller cancelled the `CancellationToken` | `WebException` | `OperationCanceledException` |
+
+## Handling rate limits (HTTP 429)
+
+`GitLabException` now exposes the response headers and the delay asked by the server, so a retry policy does not need a hook to read them:
+
+- `ResponseHeaders`: the headers of the failed response (case-insensitive).
+- `RetryAfter`: `TimeSpan?` read from `Retry-After` (seconds or HTTP date), or else GitLab's `RateLimit-Reset` (Unix time). It is not capped, so apply your own maximum.
+
+```csharp
+public override bool ShouldRetry(Exception ex, int retryNumber)
+{
+    if (ex is GitLabException { StatusCode: HttpStatusCode.TooManyRequests, MethodType: MethodType.Get or MethodType.Head or MethodType.Options } rateLimit)
+    {
+        var delay = rateLimit.RetryAfter ?? TimeSpan.FromSeconds(60);
+        _notBefore = DateTimeOffset.UtcNow + (delay < MaxDelay ? delay : MaxDelay); // shared by all requests of this client
+        return true;
+    }
+
+    return base.ShouldRetry(ex, retryNumber);
+}
+
+public override async Task<GitLabHttpResponse> SendAsync(GitLabHttpRequest request, Func<Task<GitLabHttpResponse>> next, CancellationToken ct)
+{
+    var wait = _notBefore - DateTimeOffset.UtcNow;
+    if (wait > TimeSpan.Zero)
+        await Task.Delay(wait, ct);
+
+    return await base.SendAsync(request, next, ct);
+}
+```
+
+Alternatively, `Send`/`SendAsync` receive the 429 as a response, so `response.StatusCode` and `response.Headers` can be inspected there.
+
+## Wrapping another `RequestOptions`
+
+An override that decorates another instance must forward the call (`return inner.Send(request, next);`), otherwise the inner hooks are skipped.
+The request headers include the `Authorization` token: mask it before logging.
