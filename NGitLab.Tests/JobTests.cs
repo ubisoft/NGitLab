@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -251,7 +252,7 @@ public class JobTests
             var artifact = jobsClient.GetJobArtifact(job.Id, "file0.txt");
             Assert.That(artifact, Is.Not.Empty);
 
-            var content = Encoding.ASCII.GetString(artifact).Trim();
+            var content = ReadArtifactText(artifact);
             Assert.That(content, Is.EqualTo("test"));
         }
     }
@@ -280,8 +281,15 @@ public class JobTests
             var artifact = jobsClient.GetJobArtifact(query);
             Assert.That(artifact, Is.Not.Empty);
 
-            var content = Encoding.ASCII.GetString(artifact).Trim();
+            var content = ReadArtifactText(artifact);
             Assert.That(content, Is.EqualTo("test"));
         }
+    }
+
+    // The shell used by the runner decides the encoding of the redirected output (Windows PowerShell writes UTF-16 with a BOM)
+    private static string ReadArtifactText(byte[] artifact)
+    {
+        using var reader = new StreamReader(new MemoryStream(artifact), Encoding.ASCII, detectEncodingFromByteOrderMarks: true);
+        return reader.ReadToEnd().Trim();
     }
 }
