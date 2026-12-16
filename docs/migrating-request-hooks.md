@@ -26,12 +26,13 @@ No `HttpClient` types are exposed: the hooks use NGitLab's own `GitLabHttpReques
 
 ## Handling rate limits (HTTP 429)
 
-`GitLabException` now exposes the response headers and the delay asked by the server, so a retry policy does not need a hook to read them:
+`GitLabException` now exposes the response headers and the delay asked by the server, so `ShouldRetry` can read them without intercepting the response:
 
 - `ResponseHeaders`: the headers of the failed response (case-insensitive).
 - `RetryAfter`: `TimeSpan?` read from `Retry-After` (seconds or HTTP date), or else GitLab's `RateLimit-Reset` (Unix time). It is not capped, so apply your own maximum.
 
 ```csharp
+// `_notBefore` and `MaxDelay` are fields of your own `RequestOptions` subclass
 public override bool ShouldRetry(Exception ex, int retryNumber)
 {
     if (ex is GitLabException { StatusCode: HttpStatusCode.TooManyRequests, MethodType: MethodType.Get or MethodType.Head or MethodType.Options } rateLimit)
@@ -54,7 +55,8 @@ public override async Task<GitLabHttpResponse> SendAsync(GitLabHttpRequest reque
 }
 ```
 
-Alternatively, `Send`/`SendAsync` receive the 429 as a response, so `response.StatusCode` and `response.Headers` can be inspected there.
+The wait is applied in `SendAsync` (and the same way in `Send` for the sync path), because NGitLab's own retry only sleeps for `RetryInterval`.
+Alternatively, `Send`/`SendAsync` receive the 429 as a response, so `response.StatusCode` and `response.Headers` can be inspected there, for example to also back off after a POST that is not retried.
 
 ## Wrapping another `RequestOptions`
 
