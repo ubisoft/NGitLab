@@ -62,6 +62,18 @@ public class GitLabException : Exception
     /// </summary>
     public MethodType? MethodType { get; set; }
 
+    /// <summary>
+    /// The headers of the HTTP response that triggered this exception (looked up case-insensitively), if any.
+    /// </summary>
+    public IReadOnlyDictionary<string, IEnumerable<string>> ResponseHeaders { get; set; }
+
+    /// <summary>
+    /// How long the server asks to wait before sending another request, read from the <c>Retry-After</c>
+    /// (or GitLab's <c>RateLimit-Reset</c>) response header. Typically set with HTTP 429 (rate limit) responses.
+    /// <c>null</c> if the server did not ask for a delay. It is not capped: callers should apply their own maximum.
+    /// </summary>
+    public TimeSpan? RetryAfter { get; set; }
+
     internal static GitLabException NotFound(string message = null) => new(message) { StatusCode = HttpStatusCode.NotFound };
 
     internal static GitLabException Forbidden(string message = null) => new(message) { StatusCode = HttpStatusCode.Forbidden };

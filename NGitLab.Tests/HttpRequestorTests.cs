@@ -47,7 +47,7 @@ public class HttpRequestorTests
         var httpRequestor = new HttpRequestor(context.DockerContainer.GitLabUrl.ToString(), context.DockerContainer.Credentials.UserToken, MethodType.Get, requestOptions);
         Assert.Throws<GitLabException>((Action)(() => httpRequestor.Execute("invalidUrl")));
 
-        Assert.That(requestOptions.HandledRequests.Single().Timeout, Is.EqualTo(TimeSpan.FromMinutes(2).TotalMilliseconds));
+        Assert.That(requestOptions.HandledRequests.Single().Timeout, Is.EqualTo(TimeSpan.FromMinutes(2)));
     }
 
     [Test]
@@ -137,7 +137,7 @@ public class HttpRequestorTests
         var project = commonUserClient.Projects.Accessible.First();
 
         // Assert
-        var actualHeaderValue = context.LastRequest.Headers[HttpRequestHeader.Authorization];
+        var actualHeaderValue = context.LastRequest.Headers["Authorization"].Single();
         Assert.That(actualHeaderValue, Is.EqualTo(expectedHeaderValue));
     }
 
@@ -147,7 +147,7 @@ public class HttpRequestorTests
 
         public bool ShouldRetryCalled { get; set; }
 
-        public HashSet<WebRequest> HandledRequests { get; } = [];
+        public HashSet<GitLabHttpRequest> HandledRequests { get; } = [];
 
         public MockRequestOptions()
             : base(retryCount: 0, retryInterval: TimeSpan.Zero)
@@ -166,9 +166,9 @@ public class HttpRequestorTests
             return base.ShouldRetry(ex, retryNumber);
         }
 
-        public override WebResponse GetResponse(HttpWebRequest request)
+        public override GitLabHttpResponse Send(GitLabHttpRequest request, Func<GitLabHttpResponse> next)
         {
-            HttpRequestSudoHeader = request.Headers["Sudo"];
+            HttpRequestSudoHeader = request.Headers.TryGetValue("Sudo", out var sudo) ? sudo.Single() : null;
             HandledRequests.Add(request);
             throw new GitLabException { StatusCode = HttpStatusCode.InternalServerError };
         }

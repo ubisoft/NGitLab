@@ -1,8 +1,8 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Net;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -19,6 +19,8 @@ public partial class HttpRequestor
     /// </summary>
     private sealed class GitLabRequest
     {
+        private static readonly System.Text.UTF8Encoding s_utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
+
         public Uri Url { get; }
 
         private object Data { get; }
@@ -31,7 +33,7 @@ public partial class HttpRequestor
 
         private MethodType Method { get; }
 
-        public WebHeaderCollection Headers { get; } = [];
+        private List<KeyValuePair<string, string>> Headers { get; } = [];
 
         private bool HasOutput
             => (Method == MethodType.Delete || Method == MethodType.Post || Method == MethodType.Put || Method == MethodType.Patch)
@@ -42,10 +44,10 @@ public partial class HttpRequestor
             Method = method;
             Url = url;
             Data = data;
-            Headers.Add("Accept-Encoding", "gzip");
+            Headers.Add(new("Accept", "application/json"));
             if (!string.IsNullOrEmpty(options?.Sudo))
             {
-                Headers.Add("Sudo", options.Sudo);
+                Headers.Add(new("Sudo", options.Sudo));
             }
 
             if (apiToken != null)
@@ -54,12 +56,12 @@ public partial class HttpRequestor
                 // personal, project, group and OAuth tokens. The 'PRIVATE-TOKEN' header does not
                 // provide OAuth token support.
                 // Reference: https://docs.gitlab.com/ee/api/rest/#personalprojectgroup-access-tokens
-                Headers.Add(HttpRequestHeader.Authorization, string.Concat("Bearer ", apiToken));
+                Headers.Add(new("Authorization", string.Concat("Bearer ", apiToken)));
             }
 
             if (!string.IsNullOrEmpty(options?.UserAgent))
             {
-                Headers.Add("User-Agent", options.UserAgent);
+                Headers.Add(new("User-Agent", options.UserAgent));
             }
 
             if (data is FormDataContent formData)
@@ -76,9 +78,9 @@ public partial class HttpRequestor
             }
         }
 
-        public WebResponse GetResponse(RequestOptions options)
+        public GitLabHttpResponse GetResponse(RequestOptions options)
         {
-            Func<WebResponse> getResponseImpl = () => GetResponseImpl(options);
+            Func<GitLabHttpResponse> getResponseImpl = () => GetResponseImpl(options);
 
             return getResponseImpl.Retry(options.ShouldRetry,
                 options.RetryInterval,
@@ -86,9 +88,9 @@ public partial class HttpRequestor
                 options.IsIncremental);
         }
 
-        public Task<WebResponse> GetResponseAsync(RequestOptions options, CancellationToken cancellationToken)
+        public Task<GitLabHttpResponse> GetResponseAsync(RequestOptions options, CancellationToken cancellationToken)
         {
-            Func<Task<WebResponse>> getResponseImpl = () => GetResponseImplAsync(options, cancellationToken);
+            Func<Task<GitLabHttpResponse>> getResponseImpl = () => GetResponseImplAsync(options, cancellationToken);
 
             return getResponseImpl.RetryAsync(options.ShouldRetry,
                 options.RetryInterval,
@@ -96,52 +98,98 @@ public partial class HttpRequestor
                 options.IsIncremental);
         }
 
-        private WebResponse GetResponseImpl(RequestOptions options)
+        private GitLabHttpResponse GetResponseImpl(RequestOptions options)
         {
+            var request = CreateRequest(options);
+            var response = options.Send(request, () => SendCore(request, options));
+            if (!response.IsSuccessStatusCode)
+            {
+                using (response)
+                {
+                    throw CreateException(response, response.ReadAsString());
+                }
+            }
+
+            return response;
+        }
+
+        private async Task<GitLabHttpResponse> GetResponseImplAsync(RequestOptions options, CancellationToken cancellationToken)
+        {
+            var request = CreateRequest(options);
+            var response = await options.SendAsync(request, () => SendCoreAsync(request, options, cancellationToken), cancellationToken).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+            {
+                using (response)
+                {
+                    var body = await response.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+                    throw CreateException(response, body);
+                }
+            }
+
+            return response;
+        }
+
+        private GitLabHttpResponse SendCore(GitLabHttpRequest request, RequestOptions options)
+        {
+            using var message = CreateHttpRequestMessage(request);
+            var client = options.GetHttpClient();
+
+            using var timeoutCts = CreateTimeoutSource(request.Timeout, CancellationToken.None);
             try
             {
-                var request = CreateRequest(options);
-                return options.GetResponse(request);
+#if NET8_0_OR_GREATER
+                var response = client.Send(message, HttpCompletionOption.ResponseHeadersRead, timeoutCts.Token);
+#else
+                // Offload to the thread pool, so a SynchronizationContext on the calling thread cannot cause a deadlock
+                var token = timeoutCts.Token;
+                var response = Task.Run(() => client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, token)).GetAwaiter().GetResult();
+#endif
+                return new GitLabHttpResponse(response);
             }
-            catch (WebException wex)
+            catch (OperationCanceledException ex) when (timeoutCts.IsCancellationRequested)
             {
-                if (wex.Response == null)
-                    throw;
-
-                HandleWebException(wex);
-                throw;
+                throw CreateTimeoutException(request, ex);
             }
         }
 
-        private async Task<WebResponse> GetResponseImplAsync(RequestOptions options, CancellationToken cancellationToken)
+        private async Task<GitLabHttpResponse> SendCoreAsync(GitLabHttpRequest request, RequestOptions options, CancellationToken cancellationToken)
         {
+            using var message = CreateHttpRequestMessage(request);
+            var client = options.GetHttpClient();
+
+            using var timeoutCts = CreateTimeoutSource(request.Timeout, cancellationToken);
             try
             {
-                var request = CreateRequest(options);
-                return await options.GetResponseAsync(request, cancellationToken).ConfigureAwait(false);
+                var response = await client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, timeoutCts.Token).ConfigureAwait(false);
+                return new GitLabHttpResponse(response);
             }
-            catch (WebException wex)
+            catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested && timeoutCts.IsCancellationRequested)
             {
-                if (wex.Response == null)
-                    throw;
-
-                HandleWebException(wex);
-                throw;
+                throw CreateTimeoutException(request, ex);
             }
         }
 
-        private void HandleWebException(WebException ex)
+        private static CancellationTokenSource CreateTimeoutSource(TimeSpan timeout, CancellationToken cancellationToken)
         {
-            using var errorResponse = (HttpWebResponse)ex.Response;
-            string jsonString;
-            using (var reader = new StreamReader(errorResponse.GetResponseStream()))
+            var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            if (timeout > TimeSpan.Zero && timeout != System.Threading.Timeout.InfiniteTimeSpan)
             {
-                jsonString = reader.ReadToEnd();
+                cts.CancelAfter(timeout);
             }
 
+            return cts;
+        }
+
+        private TimeoutException CreateTimeoutException(GitLabHttpRequest request, Exception innerException)
+        {
+            return new TimeoutException($"The request timed out after {request.Timeout}. Original call: {Method} {Url}", innerException);
+        }
+
+        private GitLabException CreateException(GitLabHttpResponse response, string jsonString)
+        {
             var errorMessage = ExtractErrorMessage(jsonString, out var errorDetails);
             var exceptionMessage =
-                $"GitLab server returned an error ({errorResponse.StatusCode}): {errorMessage}. " +
+                $"GitLab server returned an error ({response.StatusCode}): {errorMessage}. " +
                 $"Original call: {Method} {Url}";
 
             if (JsonData != null)
@@ -149,84 +197,105 @@ public partial class HttpRequestor
                 exceptionMessage += $". With data {JsonData}";
             }
 
-            throw new GitLabException(exceptionMessage)
+            return new GitLabException(exceptionMessage)
             {
                 OriginalCall = Url,
                 ErrorObject = errorDetails,
-                StatusCode = errorResponse.StatusCode,
+                StatusCode = response.StatusCode,
                 ErrorMessage = errorMessage,
                 MethodType = Method,
+                ResponseHeaders = response.Headers,
+                RetryAfter = RateLimitHeaders.GetRetryAfter(response.Headers, DateTimeOffset.UtcNow),
             };
         }
 
-        private HttpWebRequest CreateRequest(RequestOptions options)
+        private GitLabHttpRequest CreateRequest(RequestOptions options)
         {
-            var request = WebRequest.CreateHttp(Url);
-            request.Method = Method.ToString().ToUpperInvariant();
-            request.Accept = "application/json";
-            request.Headers = Headers;
-            request.AutomaticDecompression = DecompressionMethods.GZip;
-            request.Timeout = (int)options.HttpClientTimeout.TotalMilliseconds;
-            request.ReadWriteTimeout = (int)options.HttpClientTimeout.TotalMilliseconds;
-            if (options.Proxy != null)
-            {
-                request.Proxy = options.Proxy;
-            }
-
+            string contentType = null;
+            string bodyText = null;
             if (HasOutput)
             {
                 if (FormData != null)
                 {
-                    AddFileData(request, options);
+                    contentType = "multipart/form-data";
                 }
                 else if (UrlEncodedData != null)
                 {
-                    AddUrlEncodedData(request, options);
+                    contentType = "application/x-www-form-urlencoded";
                 }
                 else if (JsonData != null)
                 {
-                    AddJsonData(request, options);
+                    contentType = "application/json";
+                    bodyText = JsonData;
                 }
             }
-            else if (Method == MethodType.Put)
+
+            var request = new GitLabHttpRequest(Method, Url, contentType, bodyText, options.HttpClientTimeout);
+            foreach (var header in Headers)
             {
-                request.ContentLength = 0;
+                request.SetHeader(header.Key, header.Value);
             }
 
             return request;
         }
 
-        private void AddJsonData(HttpWebRequest request, RequestOptions options)
+        private HttpRequestMessage CreateHttpRequestMessage(GitLabHttpRequest request)
         {
-            request.ContentType = "application/json";
+            var message = new HttpRequestMessage(GetHttpMethod(), request.RequestUri);
 
-            using var writer = new StreamWriter(options.GetRequestStream(request));
-            writer.Write(JsonData);
-            writer.Flush();
-            writer.Close();
-        }
-
-        public void AddFileData(HttpWebRequest request, RequestOptions options)
-        {
-            var boundary = $"--------------------------{DateTime.UtcNow.Ticks.ToStringInvariant()}";
-            if (Data is not FormDataContent formData)
-                return;
-            request.ContentType = "multipart/form-data; boundary=" + boundary;
-
-            using var uploadContent = new MultipartFormDataContent(boundary)
+            if (HasOutput)
             {
-                { new StreamContent(formData.Stream), "file", formData.Name },
-            };
+                if (FormData != null)
+                {
+                    var content = new MultipartFormDataContent
+                    {
+                        { new StreamContent(FormData.Stream), "file", FormData.Name },
+                    };
+                    message.Content = content;
+                }
+                else if (UrlEncodedData != null)
+                {
+                    message.Content = new FormUrlEncodedContent(UrlEncodedData.Values);
+                }
+                else if (JsonData != null)
+                {
+                    message.Content = new ByteArrayContent(s_utf8NoBom.GetBytes(JsonData));
+                    message.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+                }
+            }
+            else if (Method == MethodType.Put)
+            {
+                message.Content = new ByteArrayContent([]);
+            }
 
-            uploadContent.CopyToAsync(options.GetRequestStream(request)).Wait();
+            foreach (var header in request.Headers)
+            {
+                foreach (var value in header.Value)
+                {
+                    if (!message.Headers.TryAddWithoutValidation(header.Key, value))
+                    {
+                        message.Content?.Headers.TryAddWithoutValidation(header.Key, value);
+                    }
+                }
+            }
+
+            return message;
         }
 
-        public void AddUrlEncodedData(HttpWebRequest request, RequestOptions options)
+        private HttpMethod GetHttpMethod()
         {
-            request.ContentType = "application/x-www-form-urlencoded";
-
-            using var content = new FormUrlEncodedContent(UrlEncodedData.Values);
-            content.CopyToAsync(options.GetRequestStream(request)).Wait();
+            return Method switch
+            {
+                MethodType.Get => HttpMethod.Get,
+                MethodType.Post => HttpMethod.Post,
+                MethodType.Put => HttpMethod.Put,
+                MethodType.Delete => HttpMethod.Delete,
+                MethodType.Head => HttpMethod.Head,
+                MethodType.Options => HttpMethod.Options,
+                MethodType.Trace => HttpMethod.Trace,
+                MethodType.Patch => new HttpMethod("PATCH"),
+                _ => throw new NotSupportedException($"HTTP method {Method} is not supported."),
+            };
         }
 
         /// <summary>

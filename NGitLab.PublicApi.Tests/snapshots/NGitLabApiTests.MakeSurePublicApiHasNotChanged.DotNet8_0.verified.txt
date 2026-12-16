@@ -111,7 +111,36 @@
         public System.Collections.Generic.IDictionary<string, object> ErrorObject { get; set; }
         public NGitLab.Impl.MethodType? MethodType { get; set; }
         public System.Uri OriginalCall { get; set; }
+        public System.Collections.Generic.IReadOnlyDictionary<string, System.Collections.Generic.IEnumerable<string>> ResponseHeaders { get; set; }
+        public System.TimeSpan? RetryAfter { get; set; }
         public System.Net.HttpStatusCode StatusCode { get; set; }
+    }
+    public sealed class GitLabHttpRequest
+    {
+        public string BodyText { get; }
+        public string ContentType { get; }
+        public System.Collections.Generic.IReadOnlyDictionary<string, System.Collections.Generic.IEnumerable<string>> Headers { get; }
+        public NGitLab.Impl.MethodType Method { get; }
+        public System.Uri RequestUri { get; }
+        public System.TimeSpan Timeout { get; }
+        public void SetHeader(string name, string value) { }
+    }
+    public sealed class GitLabHttpResponse : System.IDisposable
+    {
+        public long? ContentLength { get; }
+        public string ContentType { get; }
+        public System.Collections.Generic.IReadOnlyDictionary<string, System.Collections.Generic.IEnumerable<string>> Headers { get; }
+        public bool IsSuccessStatusCode { get; }
+        public string ReasonPhrase { get; }
+        public System.Uri RequestUri { get; }
+        public System.Net.HttpStatusCode StatusCode { get; }
+        public void Buffer() { }
+        public System.Threading.Tasks.Task BufferAsync(System.Threading.CancellationToken cancellationToken = default) { }
+        public void Dispose() { }
+        public System.IO.Stream GetContentStream() { }
+        public System.Threading.Tasks.Task<System.IO.Stream> GetContentStreamAsync() { }
+        public string ReadAsString() { }
+        public System.Threading.Tasks.Task<string> ReadAsStringAsync(System.Threading.CancellationToken cancellationToken = default) { }
     }
     public interface IBranchClient
     {
@@ -863,14 +892,14 @@
         public RequestOptions(int retryCount, System.TimeSpan retryInterval, bool isIncremental = true) { }
         public System.TimeSpan HttpClientTimeout { get; set; }
         public bool IsIncremental { get; set; }
-        public System.Net.WebProxy Proxy { get; set; }
+        public System.Net.IWebProxy Proxy { get; set; }
         public int RetryCount { get; set; }
         public System.TimeSpan RetryInterval { get; set; }
         public string Sudo { get; set; }
         public string UserAgent { get; set; }
         public static NGitLab.RequestOptions Default { get; }
-        public virtual System.Net.WebResponse GetResponse(System.Net.HttpWebRequest request) { }
-        public virtual System.Threading.Tasks.Task<System.Net.WebResponse> GetResponseAsync(System.Net.HttpWebRequest request, System.Threading.CancellationToken cancellationToken) { }
+        public virtual NGitLab.GitLabHttpResponse Send(NGitLab.GitLabHttpRequest request, System.Func<NGitLab.GitLabHttpResponse> next) { }
+        public virtual System.Threading.Tasks.Task<NGitLab.GitLabHttpResponse> SendAsync(NGitLab.GitLabHttpRequest request, System.Func<System.Threading.Tasks.Task<NGitLab.GitLabHttpResponse>> next, System.Threading.CancellationToken cancellationToken) { }
         public virtual bool ShouldRetry(System.Exception ex, int retryNumber) { }
     }
     public sealed class SearchQuery
