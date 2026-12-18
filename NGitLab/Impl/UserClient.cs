@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using NGitLab.Extensions;
@@ -87,6 +88,9 @@ public class UserClient : IUserClient
         _api.Delete().ExecuteAsync("/personal_access_tokens/self", cancellationToken);
 
     public User Update(long id, UserUpsert user) => _api.Put().With(user).To<User>(User.Url + "/" + id.ToStringInvariant());
+
+    public Task<User> UploadAvatarAsync(long id, Stream avatar, string fileName, CancellationToken cancellationToken = default) =>
+        _api.Put().With(new FormDataContent(avatar, fileName, "avatar")).ToAsync<User>(User.Url + "/" + id.ToStringInvariant(), cancellationToken);
 
     public Session Current => _api.Get().To<Session>("/user");
 

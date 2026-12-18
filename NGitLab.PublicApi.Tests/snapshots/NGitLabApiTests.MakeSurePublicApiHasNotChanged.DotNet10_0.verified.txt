@@ -822,6 +822,7 @@
         NGitLab.ISshKeyClient SShKeys(long userId);
         System.Collections.Generic.IEnumerable<NGitLab.Models.User> Search(string query);
         NGitLab.Models.User Update(long id, NGitLab.Models.UserUpsert user);
+        System.Threading.Tasks.Task<NGitLab.Models.User> UploadAvatarAsync(long id, System.IO.Stream avatar, string fileName, System.Threading.CancellationToken cancellationToken = default);
     }
     public interface IVersionClient
     {
@@ -1576,6 +1577,7 @@ namespace NGitLab.Impl
         public NGitLab.ISshKeyClient SShKeys(long userId) { }
         public System.Collections.Generic.IEnumerable<NGitLab.Models.User> Search(string query) { }
         public NGitLab.Models.User Update(long id, NGitLab.Models.UserUpsert user) { }
+        public System.Threading.Tasks.Task<NGitLab.Models.User> UploadAvatarAsync(long id, System.IO.Stream avatar, string fileName, System.Threading.CancellationToken cancellationToken = default) { }
     }
     public class VersionClient : NGitLab.IVersionClient
     {
@@ -2694,6 +2696,8 @@ namespace NGitLab.Models
     public sealed class FormDataContent
     {
         public FormDataContent(System.IO.Stream stream, string name) { }
+        public FormDataContent(System.IO.Stream stream, string name, string fieldName) { }
+        public string FieldName { get; }
         public string Name { get; }
         public System.IO.Stream Stream { get; }
     }

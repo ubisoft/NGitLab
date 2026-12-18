@@ -215,7 +215,7 @@ public partial class HttpRequestor
 
             using var uploadContent = new MultipartFormDataContent(boundary)
             {
-                { new StreamContent(formData.Stream), "file", formData.Name },
+                { new StreamContent(formData.Stream), formData.FieldName, formData.Name },
             };
 
             uploadContent.CopyToAsync(options.GetRequestStream(request)).Wait();

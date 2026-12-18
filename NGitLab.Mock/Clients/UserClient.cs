@@ -1,8 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using NGitLab.Extensions;
 using NGitLab.Models;
 
 namespace NGitLab.Mock.Clients;
@@ -193,6 +195,21 @@ internal sealed class UserClient : ClientBase, IUserClient
             }
 
             throw GitLabException.NotFound();
+        }
+    }
+
+    public async Task<Models.User> UploadAvatarAsync(long id, Stream avatar, string fileName, CancellationToken cancellationToken = default)
+    {
+        await Task.Yield();
+
+        using (Context.BeginOperationScope())
+        {
+            if (Context.User?.IsAdmin != true)
+                throw GitLabException.Forbidden("Only administrators can change the avatar of a user");
+
+            var user = Server.Users.GetById(id) ?? throw GitLabException.NotFound();
+            user.AvatarUrl = $"/uploads/-/system/user/avatar/{id.ToStringInvariant()}/{Uri.EscapeDataString(fileName)}";
+            return user.ToClientUser();
         }
     }
 
