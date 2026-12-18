@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
@@ -261,6 +262,34 @@ public class ProjectServiceAccountsMockTests
 
         Assert.That(exception.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
         Assert.That(server.Users.GetById(account.Id).IsExternal, Is.True);
+    }
+
+    [Test]
+    public async Task UploadAvatarAsync_AsAdmin_SetsTheAvatarUrl()
+    {
+        using var server = CreateServer(AccessLevel.Maintainer);
+        var project = server.AllProjects.Single();
+        var account = await CreateAccountAsAdminAsync(server, project);
+        using var image = new MemoryStream([1, 2, 3]);
+
+        var updated = await server.CreateClient("admin").Users.UploadAvatarAsync(account.Id, image, "bot.png");
+
+        Assert.That(updated.AvatarURL, Is.EqualTo($"/uploads/-/system/user/avatar/{account.Id}/bot.png"));
+        Assert.That(server.Users.GetById(account.Id).AvatarUrl, Is.EqualTo(updated.AvatarURL));
+    }
+
+    [Test]
+    public async Task UploadAvatarAsync_AsNonAdmin_IsForbidden()
+    {
+        using var server = CreateServer(AccessLevel.Owner);
+        var project = server.AllProjects.Single();
+        var account = await CreateAccountAsAdminAsync(server, project);
+        using var image = new MemoryStream([1, 2, 3]);
+
+        var exception = await Assert.ThrowsAsync<GitLabException>(() => server.CreateClient("member").Users.UploadAvatarAsync(account.Id, image, "bot.png"));
+
+        Assert.That(exception.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        Assert.That(server.Users.GetById(account.Id).AvatarUrl, Is.Null);
     }
 
     private static GitLabServer CreateServer(AccessLevel memberAccessLevel)

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using NGitLab.Models;
@@ -23,6 +24,19 @@ public interface IUserClient
     Task<User> CreateAsync(UserUpsert user, CancellationToken cancellationToken = default);
 
     User Update(long id, UserUpsert user);
+
+    /// <summary>
+    /// Sets the avatar of a user.
+    /// Requires an Admin account/token.
+    /// <para/>
+    /// See https://docs.gitlab.com/api/users/#modify-a-user
+    /// </summary>
+    /// <param name="id">Id of the user.</param>
+    /// <param name="avatar">Content of the image file.</param>
+    /// <param name="fileName">Name of the image file, such as <c>avatar.png</c>.</param>
+    /// <param name="cancellationToken">Optional cancellation token.</param>
+    /// <returns>The updated user, its <see cref="User.AvatarURL"/> is set.</returns>
+    Task<User> UploadAvatarAsync(long id, Stream avatar, string fileName, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Request a token for user impersonation.

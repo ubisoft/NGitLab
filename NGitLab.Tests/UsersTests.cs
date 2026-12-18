@@ -72,6 +72,24 @@ public class UsersTests
 
     [Test]
     [NGitLabRetry]
+    public async Task UploadAvatarAsync()
+    {
+        using var context = await GitLabTestContext.CreateAsync();
+        var users = context.AdminClient.Users;
+        var addedUser = CreateNewUser(context);
+
+        // 1x1 transparent PNG
+        using var image = new MemoryStream(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAwS2OUAAAAABJRU5ErkJggg=="));
+        var updatedUser = await users.UploadAvatarAsync(addedUser.Id, image, "avatar.png");
+
+        Assert.That(updatedUser.AvatarURL, Does.Contain("avatar.png"));
+        Assert.That(users[addedUser.Id].AvatarURL, Is.EqualTo(updatedUser.AvatarURL));
+
+        users.Delete(addedUser.Id);
+    }
+
+    [Test]
+    [NGitLabRetry]
     public async Task CreateAsync()
     {
         using var context = await GitLabTestContext.CreateAsync();
