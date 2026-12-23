@@ -293,6 +293,7 @@ public sealed class Group : GitLabObject
             SharedRunnersMinutesLimit = (int)SharedRunnersLimit.TotalMinutes,
             CreatedAt = CreatedAt,
             RunnersToken = RunnersToken,
+            SharedWithGroups = Permissions.ToClientSharedWithGroups(currentUser),
         };
     }
 

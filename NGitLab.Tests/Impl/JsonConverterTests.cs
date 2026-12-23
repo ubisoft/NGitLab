@@ -2,6 +2,7 @@ using System;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using NGitLab.Impl.Json;
+using NGitLab.Models;
 using NUnit.Framework;
 
 namespace NGitLab.Tests.Impl;
@@ -28,6 +29,78 @@ public class JsonConverterTests
         Assert.That(obj.SomeDouble, Is.EqualTo(0.0));
         Assert.That(obj.SomeInt32, Is.EqualTo(0));
         Assert.That(obj.SomeInt64, Is.EqualTo(0L));
+    }
+
+    [Test]
+    public void Test_DeserializeProjectSharedWithGroups_Succeeds()
+    {
+        var json = """
+            {
+              "shared_with_groups": [
+                {
+                  "group_id": 4,
+                  "group_name": "Twitter",
+                  "group_full_path": "twitter",
+                  "group_access_level": 30,
+                  "expires_at": null
+                },
+                {
+                  "group_id": 5,
+                  "group_name": "Gitlab Org",
+                  "group_full_path": "parent/gitlab-org",
+                  "group_access_level": 10,
+                  "expires_at": "2018-08-14"
+                }
+              ]
+            }
+            """;
+        var groups = Serializer.Deserialize<Project>(json).SharedWithGroups;
+
+        Assert.That(groups, Has.Length.EqualTo(2));
+        Assert.That(groups[0].GroupId, Is.EqualTo(4));
+        Assert.That(groups[0].GroupName, Is.EqualTo("Twitter"));
+        Assert.That(groups[0].GroupFullPath, Is.EqualTo("twitter"));
+        Assert.That(groups[0].GroupAccessLevel, Is.EqualTo(AccessLevel.Developer));
+        Assert.That(groups[0].ExpiresAt, Is.Null);
+        Assert.That(groups[1].GroupFullPath, Is.EqualTo("parent/gitlab-org"));
+        Assert.That(groups[1].GroupAccessLevel, Is.EqualTo(AccessLevel.Guest));
+        Assert.That(groups[1].ExpiresAt?.Date, Is.EqualTo(new DateTime(2018, 8, 14)));
+    }
+
+    [Test]
+    public void Test_DeserializeGroupSharedWithGroups_Succeeds()
+    {
+        var json = """
+            {
+              "shared_with_groups": [
+                {
+                  "group_id": 4,
+                  "group_name": "Twitter",
+                  "group_full_path": "twitter",
+                  "group_access_level": 30,
+                  "expires_at": null
+                },
+                {
+                  "group_id": 5,
+                  "group_name": "Gitlab Org",
+                  "group_full_path": "parent/gitlab-org",
+                  "group_access_level": 10,
+                  "expires_at": "2018-08-14"
+                }
+              ]
+            }
+            """;
+        var groups = Serializer.Deserialize<Group>(json).SharedWithGroups;
+
+        Assert.That(groups, Has.Length.EqualTo(2));
+        Assert.That(groups[0].GroupId, Is.EqualTo(4));
+        Assert.That(groups[0].GroupName, Is.EqualTo("Twitter"));
+        Assert.That(groups[0].GroupFullPath, Is.EqualTo("twitter"));
+        Assert.That(groups[0].GroupAccessLevel, Is.EqualTo(AccessLevel.Developer));
+        Assert.That(groups[0].ExpiresAt, Is.Null);
+        Assert.That(groups[1].GroupFullPath, Is.EqualTo("parent/gitlab-org"));
+        Assert.That(groups[1].GroupAccessLevel, Is.EqualTo(AccessLevel.Guest));
+        Assert.That(groups[1].ExpiresAt?.Date, Is.EqualTo(new DateTime(2018, 8, 14)));
     }
 
     [Test]
