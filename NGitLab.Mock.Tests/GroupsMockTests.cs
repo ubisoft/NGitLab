@@ -444,4 +444,42 @@ public class GroupsMockTests
         Assert.That(result, Has.Length.EqualTo(1));
         Assert.That(result[0].Name, Is.EqualTo("p3"));
     }
+
+    [Test]
+    public async Task Test_group_shared_with_groups_contains_only_groups_visible_to_user()
+    {
+        using var server = new GitLabConfig()
+            .WithUser("user1", isDefault: true)
+            .WithUser("user2")
+            .WithGroup("Shared", 1, @namespace: "Parent", visibility: VisibilityLevel.Private, configure: g => g.WithUserPermission("user1", AccessLevel.Developer))
+            .WithGroup("Hidden", 2, visibility: VisibilityLevel.Private, configure: g => g.WithUserPermission("user2", AccessLevel.Developer))
+            .WithGroup("Target", 3, visibility: VisibilityLevel.Internal, configure: x => x
+                .WithUserPermission("user1", AccessLevel.Maintainer)
+                .WithGroupPermission("Parent/Shared", AccessLevel.Reporter)
+                .WithGroupPermission("Hidden", AccessLevel.Developer))
+            .BuildServer();
+
+        var group = await server.CreateClient("user1").Groups.GetByIdAsync(3);
+
+        Assert.That(group.SharedWithGroups, Has.Length.EqualTo(1));
+        var sharedWithGroup = group.SharedWithGroups[0];
+        Assert.That(sharedWithGroup.GroupId, Is.EqualTo(1));
+        Assert.That(sharedWithGroup.GroupName, Is.EqualTo("Shared"));
+        Assert.That(sharedWithGroup.GroupFullPath, Is.EqualTo("parent/shared"));
+        Assert.That(sharedWithGroup.GroupAccessLevel, Is.EqualTo(AccessLevel.Reporter));
+        Assert.That(sharedWithGroup.ExpiresAt, Is.Null);
+    }
+
+    [Test]
+    public async Task Test_group_shared_with_groups_is_empty_when_not_shared()
+    {
+        using var server = new GitLabConfig()
+            .WithUser("user1", isDefault: true)
+            .WithGroup("Target", 3, configure: x => x.WithUserPermission("user1", AccessLevel.Maintainer))
+            .BuildServer();
+
+        var group = await server.CreateClient("user1").Groups.GetByIdAsync(3);
+
+        Assert.That(group.SharedWithGroups, Is.Empty);
+    }
 }

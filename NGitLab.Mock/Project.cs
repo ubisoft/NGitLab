@@ -498,6 +498,7 @@ public sealed class Project : GitLabObject
             MirrorOverwritesDivergedBranches = MirrorOverwritesDivergedBranches,
             Permissions = GetProjectPermissions(currentUser),
             MarkedForDeletionOn = MarkedForDeletionOn,
+            SharedWithGroups = Permissions.ToClientSharedWithGroups(currentUser),
         };
 #pragma warning restore CS0618 // Type or member is obsolete
     }

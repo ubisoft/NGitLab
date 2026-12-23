@@ -57,4 +57,7 @@ public class Group
 
     [JsonPropertyName("created_at")]
     public DateTime CreatedAt { get; set; }
+
+    [JsonPropertyName("shared_with_groups")]
+    public SharedWithGroup[] SharedWithGroups { get; set; }
 }

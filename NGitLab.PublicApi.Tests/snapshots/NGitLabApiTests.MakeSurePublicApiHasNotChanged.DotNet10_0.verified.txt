@@ -2756,6 +2756,8 @@ namespace NGitLab.Models
         public string RunnersToken { get; set; }
         [System.Text.Json.Serialization.JsonPropertyName("shared_runners_minutes_limit")]
         public int? SharedRunnersMinutesLimit { get; set; }
+        [System.Text.Json.Serialization.JsonPropertyName("shared_with_groups")]
+        public NGitLab.Models.SharedWithGroup[] SharedWithGroups { get; set; }
         [System.Text.Json.Serialization.JsonPropertyName("visibility")]
         public NGitLab.Models.VisibilityLevel Visibility { get; set; }
     }
@@ -4491,6 +4493,8 @@ namespace NGitLab.Models
         public string RunnersToken { get; set; }
         [System.Text.Json.Serialization.JsonPropertyName("shared_runners_enabled")]
         public bool SharedRunnersEnabled { get; set; }
+        [System.Text.Json.Serialization.JsonPropertyName("shared_with_groups")]
+        public NGitLab.Models.SharedWithGroup[] SharedWithGroups { get; set; }
         [System.Text.Json.Serialization.JsonPropertyName("snippets_access_level")]
         public string SnippetsAccessLevel { get; set; }
         [System.Obsolete("Deprecated by GitLab. Use SnippetsAccessLevel instead")]
@@ -5431,6 +5435,20 @@ namespace NGitLab.Models
         public Session() { }
         [System.Text.Json.Serialization.JsonPropertyName("private_token")]
         public string PrivateToken { get; set; }
+    }
+    public class SharedWithGroup
+    {
+        public SharedWithGroup() { }
+        [System.Text.Json.Serialization.JsonPropertyName("expires_at")]
+        public System.DateTime? ExpiresAt { get; set; }
+        [System.Text.Json.Serialization.JsonPropertyName("group_access_level")]
+        public NGitLab.Models.AccessLevel GroupAccessLevel { get; set; }
+        [System.Text.Json.Serialization.JsonPropertyName("group_full_path")]
+        public string GroupFullPath { get; set; }
+        [System.Text.Json.Serialization.JsonPropertyName("group_id")]
+        public long GroupId { get; set; }
+        [System.Text.Json.Serialization.JsonPropertyName("group_name")]
+        public string GroupName { get; set; }
     }
     public class SingleMergeRequestQuery
     {
