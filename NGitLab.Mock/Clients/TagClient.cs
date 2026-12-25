@@ -132,7 +132,7 @@ internal sealed class TagClient : ClientBase, ITagClient
                 "version" => tags.OrderBy(t => t.FriendlyName, SemanticVersionComparer.Instance),
                 null => tags,
 
-                // LibGitSharp does not really expose tag creation time, so hard to sort using that annotation,
+                // LibGit2Sharp does not really expose tag creation time, so hard to sort using that annotation,
                 "updated" => throw new NotSupportedException("Sorting by 'updated' is not supported by mock, since the info is not available in LibGit2Sharp."),
                 _ => throw new NotSupportedException($"Sorting by '{orderBy}' is not supported."),
             };
