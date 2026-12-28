@@ -230,4 +230,7 @@ public class Project
 
     [JsonPropertyName("marked_for_deletion_on")]
     public DateTime? MarkedForDeletionOn { get; set; }
+
+    [JsonPropertyName("shared_with_groups")]
+    public SharedWithGroup[] SharedWithGroups { get; set; }
 }
