@@ -186,8 +186,8 @@ public sealed class TemporaryDirectory : IDisposable
             fileSystemInfo.Attributes = FileAttributes.Normal;
             if (fileSystemInfo is DirectoryInfo directory)
             {
-                // The content should be empty, but it is not always true for some unknown reasons.
-                // Let's .NET try to do its job.
+                // The content should be empty, but it is not always true for some unknown reason.
+                // Let .NET try to do its job.
                 directory.Delete(recursive: true);
             }
             else
